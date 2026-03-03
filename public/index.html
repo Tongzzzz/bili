@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>B站粉丝数查询</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: linear-gradient(135deg, #00b5e2 0%, #fb7299 100%);
+      font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif;
+    }
+
+    .card {
+      background: #fff;
+      border-radius: 20px;
+      padding: 40px 36px;
+      width: 420px;
+      max-width: 95vw;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.18);
+    }
+
+    .logo {
+      text-align: center;
+      margin-bottom: 24px;
+    }
+
+    .logo svg {
+      width: 56px;
+      height: 56px;
+    }
+
+    h1 {
+      text-align: center;
+      font-size: 22px;
+      color: #333;
+      margin-bottom: 28px;
+      font-weight: 600;
+    }
+
+    .input-row {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 24px;
+    }
+
+    input[type="text"] {
+      flex: 1;
+      padding: 12px 16px;
+      border: 2px solid #e0e0e0;
+      border-radius: 10px;
+      font-size: 15px;
+      outline: none;
+      transition: border-color 0.2s;
+      color: #333;
+    }
+
+    input[type="text"]:focus {
+      border-color: #fb7299;
+    }
+
+    button {
+      padding: 12px 20px;
+      background: #fb7299;
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s, transform 0.1s;
+      white-space: nowrap;
+    }
+
+    button:hover { background: #e85d88; }
+    button:active { transform: scale(0.97); }
+    button:disabled { background: #ccc; cursor: not-allowed; transform: none; }
+
+    .result {
+      display: none;
+      border-radius: 14px;
+      overflow: hidden;
+      border: 1px solid #f0f0f0;
+    }
+
+    .result.visible { display: block; }
+
+    .result-header {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      padding: 18px 20px;
+      background: #fef0f5;
+    }
+
+    .avatar {
+      width: 56px;
+      height: 56px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 3px solid #fb7299;
+    }
+
+    .avatar-placeholder {
+      width: 56px;
+      height: 56px;
+      border-radius: 50%;
+      background: #fb7299;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 24px;
+      color: #fff;
+      flex-shrink: 0;
+    }
+
+    .user-name {
+      font-size: 18px;
+      font-weight: 700;
+      color: #333;
+    }
+
+    .user-uid {
+      font-size: 13px;
+      color: #999;
+      margin-top: 2px;
+    }
+
+    .stats {
+      display: flex;
+    }
+
+    .stat-item {
+      flex: 1;
+      text-align: center;
+      padding: 20px 10px;
+      border-right: 1px solid #f0f0f0;
+    }
+
+    .stat-item:last-child { border-right: none; }
+
+    .stat-value {
+      font-size: 26px;
+      font-weight: 700;
+      color: #fb7299;
+      letter-spacing: -0.5px;
+    }
+
+    .stat-label {
+      font-size: 12px;
+      color: #999;
+      margin-top: 4px;
+    }
+
+    .error-box {
+      display: none;
+      padding: 14px 18px;
+      background: #fff0f0;
+      border: 1px solid #ffd0d0;
+      border-radius: 10px;
+      color: #e53935;
+      font-size: 14px;
+      text-align: center;
+    }
+
+    .error-box.visible { display: block; }
+
+    .loading {
+      display: none;
+      text-align: center;
+      padding: 16px;
+      color: #aaa;
+      font-size: 14px;
+    }
+
+    .loading.visible { display: block; }
+
+    .spinner {
+      display: inline-block;
+      width: 18px;
+      height: 18px;
+      border: 3px solid #f0f0f0;
+      border-top-color: #fb7299;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      vertical-align: middle;
+      margin-right: 6px;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .tip {
+      text-align: center;
+      font-size: 12px;
+      color: #bbb;
+      margin-top: 18px;
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="logo">
+      <!-- Bilibili-style logo -->
+      <svg viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <rect width="100" height="100" rx="20" fill="#fb7299"/>
+        <text x="50" y="68" font-size="52" text-anchor="middle" fill="white" font-family="Arial Black">B</text>
+      </svg>
+    </div>
+    <h1>B站粉丝数查询</h1>
+
+    <div class="input-row">
+      <input type="text" id="uidInput" placeholder="输入用户 UID（纯数字）" maxlength="20" />
+      <button id="queryBtn" onclick="queryFollower()">查询</button>
+    </div>
+
+    <div class="loading" id="loading">
+      <span class="spinner"></span>正在查询...
+    </div>
+
+    <div class="error-box" id="errorBox"></div>
+
+    <div class="result" id="result">
+      <div class="result-header">
+        <div id="avatarWrap"></div>
+        <div>
+          <div class="user-name" id="userName"></div>
+          <div class="user-uid" id="userUid"></div>
+        </div>
+      </div>
+      <div class="stats">
+        <div class="stat-item">
+          <div class="stat-value" id="followerCount">—</div>
+          <div class="stat-label">粉丝数</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-value" id="followingCount">—</div>
+          <div class="stat-label">关注数</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="tip">输入 UP 主的 UID 即可查询粉丝数</div>
+  </div>
+
+  <script>
+    const input = document.getElementById('uidInput');
+
+    input.addEventListener('keydown', e => {
+      if (e.key === 'Enter') queryFollower();
+    });
+
+    function formatNum(n) {
+      if (n >= 100000000) return (n / 100000000).toFixed(2) + '亿';
+      if (n >= 10000) return (n / 10000).toFixed(1) + '万';
+      return n.toLocaleString();
+    }
+
+    function show(id) { document.getElementById(id).classList.add('visible'); }
+    function hide(id) { document.getElementById(id).classList.remove('visible'); }
+
+    async function queryFollower() {
+      const uid = input.value.trim();
+      if (!uid) { input.focus(); return; }
+
+      hide('result');
+      hide('errorBox');
+      show('loading');
+      document.getElementById('queryBtn').disabled = true;
+
+      try {
+        const res = await fetch(`/api/follower?uid=${encodeURIComponent(uid)}`);
+        const data = await res.json();
+
+        if (!res.ok) {
+          showError(data.error || '查询失败');
+          return;
+        }
+
+        // Avatar
+        const wrap = document.getElementById('avatarWrap');
+        if (data.face) {
+          wrap.innerHTML = `<img class="avatar" src="${data.face}" alt="avatar" onerror="this.style.display='none'" />`;
+        } else {
+          wrap.innerHTML = `<div class="avatar-placeholder">B</div>`;
+        }
+
+        document.getElementById('userName').textContent = data.name;
+        document.getElementById('userUid').textContent = `UID: ${data.uid}`;
+        document.getElementById('followerCount').textContent = formatNum(data.follower);
+        document.getElementById('followingCount').textContent = formatNum(data.following);
+
+        show('result');
+      } catch {
+        showError('网络错误，请检查服务器是否运行');
+      } finally {
+        hide('loading');
+        document.getElementById('queryBtn').disabled = false;
+      }
+    }
+
+    function showError(msg) {
+      const box = document.getElementById('errorBox');
+      box.textContent = msg;
+      show('errorBox');
+    }
+  </script>
+</body>
+</html>
