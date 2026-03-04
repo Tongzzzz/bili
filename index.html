@@ -1,0 +1,664 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Bilibili UP主粉丝统计</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background: linear-gradient(135deg, #f0f2f5 0%, #e8eaf0 100%);
+      min-height: 100vh;
+      color: #333;
+    }
+
+    .header {
+      background: linear-gradient(135deg, #fb7299 0%, #f04a7a 100%);
+      padding: 30px 20px;
+      text-align: center;
+      color: white;
+      box-shadow: 0 4px 20px rgba(251, 114, 153, 0.3);
+    }
+
+    .header h1 {
+      font-size: 28px;
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+
+    .header p {
+      font-size: 14px;
+      opacity: 0.9;
+    }
+
+    .container {
+      max-width: 800px;
+      margin: 0 auto;
+      padding: 30px 20px;
+    }
+
+    .search-box {
+      background: white;
+      border-radius: 16px;
+      padding: 24px;
+      box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
+      margin-bottom: 24px;
+    }
+
+    .search-box label {
+      display: block;
+      font-size: 14px;
+      color: #666;
+      margin-bottom: 10px;
+    }
+
+    .input-row {
+      display: flex;
+      gap: 12px;
+    }
+
+    .input-row input {
+      flex: 1;
+      padding: 12px 16px;
+      border: 2px solid #e8e8e8;
+      border-radius: 10px;
+      font-size: 16px;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    .input-row input:focus {
+      border-color: #fb7299;
+    }
+
+    .input-row input::placeholder {
+      color: #bbb;
+    }
+
+    .btn {
+      padding: 12px 28px;
+      background: linear-gradient(135deg, #fb7299 0%, #f04a7a 100%);
+      color: white;
+      border: none;
+      border-radius: 10px;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.15s, box-shadow 0.15s;
+      white-space: nowrap;
+    }
+
+    .btn:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 4px 15px rgba(251, 114, 153, 0.4);
+    }
+
+    .btn:active {
+      transform: translateY(0);
+    }
+
+    .btn:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+      transform: none;
+      box-shadow: none;
+    }
+
+    .error-msg {
+      color: #e74c3c;
+      font-size: 14px;
+      margin-top: 12px;
+      display: none;
+    }
+
+    .error-msg.show {
+      display: block;
+    }
+
+    /* UP主卡片 */
+    .up-card {
+      background: white;
+      border-radius: 16px;
+      padding: 30px;
+      box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
+      margin-bottom: 24px;
+      display: none;
+      animation: fadeIn 0.4s ease;
+    }
+
+    .up-card.show {
+      display: block;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .up-profile {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      margin-bottom: 24px;
+      padding-bottom: 24px;
+      border-bottom: 1px solid #f0f0f0;
+    }
+
+    .avatar {
+      width: 80px;
+      height: 80px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 3px solid #fb7299;
+      flex-shrink: 0;
+    }
+
+    .up-info h2 {
+      font-size: 22px;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+
+    .up-info .uid {
+      color: #999;
+      font-size: 13px;
+      margin-bottom: 4px;
+    }
+
+    .up-info .sign {
+      color: #666;
+      font-size: 14px;
+      line-height: 1.5;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .visit-btn {
+      display: inline-block;
+      padding: 8px 20px;
+      background: linear-gradient(135deg, #fb7299 0%, #f04a7a 100%);
+      color: white;
+      text-decoration: none;
+      border-radius: 20px;
+      font-size: 13px;
+      font-weight: 600;
+      flex-shrink: 0;
+      transition: transform 0.15s, box-shadow 0.15s;
+      align-self: center;
+    }
+
+    .visit-btn:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 4px 12px rgba(251, 114, 153, 0.4);
+    }
+
+    .level-badge {
+      display: inline-block;
+      background: #fb7299;
+      color: white;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 10px;
+      margin-left: 8px;
+      vertical-align: middle;
+    }
+
+    /* 数据统计 */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 16px;
+    }
+
+    .stat-item {
+      text-align: center;
+      padding: 20px 12px;
+      background: #fafafa;
+      border-radius: 12px;
+      transition: transform 0.2s, background 0.2s;
+    }
+
+    .stat-item:hover {
+      transform: translateY(-2px);
+      background: #fff0f5;
+    }
+
+    .stat-item .number {
+      font-size: 26px;
+      font-weight: 700;
+      color: #fb7299;
+      margin-bottom: 6px;
+    }
+
+    .stat-item .label {
+      font-size: 13px;
+      color: #888;
+    }
+
+    .stat-item.fans .number {
+      font-size: 32px;
+    }
+
+    .stat-item.fans {
+      background: linear-gradient(135deg, #fff0f5 0%, #ffe4ed 100%);
+      grid-column: span 2;
+    }
+
+    /* 历史记录 */
+    .history-section {
+      background: white;
+      border-radius: 16px;
+      padding: 24px;
+      box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
+      margin-bottom: 24px;
+    }
+
+    .history-section h3 {
+      font-size: 16px;
+      margin-bottom: 16px;
+      color: #333;
+    }
+
+    .history-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .history-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 14px;
+      background: #f5f5f5;
+      border-radius: 20px;
+      font-size: 13px;
+      color: #555;
+      cursor: pointer;
+      transition: all 0.2s;
+      border: none;
+    }
+
+    .history-tag:hover {
+      background: #ffe4ed;
+      color: #fb7299;
+    }
+
+    .history-tag .remove {
+      font-size: 14px;
+      color: #ccc;
+      cursor: pointer;
+      margin-left: 2px;
+    }
+
+    .history-tag .remove:hover {
+      color: #e74c3c;
+    }
+
+    .empty-history {
+      color: #ccc;
+      font-size: 14px;
+    }
+
+    /* 自动刷新 */
+    .refresh-bar {
+      display: none;
+      align-items: center;
+      gap: 12px;
+      margin-top: 16px;
+      padding-top: 16px;
+      border-top: 1px solid #f0f0f0;
+    }
+
+    .refresh-bar.show {
+      display: flex;
+    }
+
+    .refresh-bar label {
+      font-size: 14px;
+      color: #666;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+    }
+
+    .refresh-bar select {
+      padding: 6px 10px;
+      border: 1px solid #ddd;
+      border-radius: 6px;
+      font-size: 13px;
+      outline: none;
+    }
+
+    .refresh-bar .last-update {
+      margin-left: auto;
+      font-size: 12px;
+      color: #aaa;
+    }
+
+    .toggle-switch {
+      position: relative;
+      width: 40px;
+      height: 22px;
+      appearance: none;
+      background: #ddd;
+      border-radius: 11px;
+      cursor: pointer;
+      outline: none;
+      transition: background 0.2s;
+    }
+
+    .toggle-switch:checked {
+      background: #fb7299;
+    }
+
+    .toggle-switch::before {
+      content: '';
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 18px;
+      height: 18px;
+      background: white;
+      border-radius: 50%;
+      transition: transform 0.2s;
+    }
+
+    .toggle-switch:checked::before {
+      transform: translateX(18px);
+    }
+
+    /* 加载动画 */
+    .loading {
+      display: none;
+      text-align: center;
+      padding: 40px;
+    }
+
+    .loading.show {
+      display: block;
+    }
+
+    .spinner {
+      width: 40px;
+      height: 40px;
+      border: 3px solid #f0f0f0;
+      border-top-color: #fb7299;
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+      margin: 0 auto 12px;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .loading p {
+      color: #999;
+      font-size: 14px;
+    }
+
+    .footer {
+      text-align: center;
+      padding: 20px;
+      color: #bbb;
+      font-size: 12px;
+    }
+
+    @media (max-width: 500px) {
+      .header h1 { font-size: 22px; }
+      .input-row { flex-direction: column; }
+      .stats-grid { grid-template-columns: repeat(2, 1fr); }
+      .stat-item.fans { grid-column: span 2; }
+      .up-profile { flex-direction: column; text-align: center; }
+    }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <h1>Bilibili UP主粉丝统计</h1>
+    <p>输入 UID 或 B站个人主页链接，查看 UP主 粉丝数据</p>
+  </div>
+
+  <div class="container">
+    <div class="search-box">
+      <label>请输入 UP主 UID 或主页链接</label>
+      <div class="input-row">
+        <input type="text" id="uidInput" placeholder="例如: 546195 或 https://space.bilibili.com/546195" autofocus>
+        <button class="btn" id="searchBtn" onclick="search()">查询</button>
+      </div>
+      <p class="error-msg" id="errorMsg"></p>
+
+      <div class="refresh-bar" id="refreshBar">
+        <label>
+          <input type="checkbox" class="toggle-switch" id="autoRefresh" onchange="toggleAutoRefresh()">
+          自动刷新
+        </label>
+        <select id="refreshInterval" onchange="toggleAutoRefresh()">
+          <option value="10">10秒</option>
+          <option value="30" selected>30秒</option>
+          <option value="60">1分钟</option>
+          <option value="300">5分钟</option>
+        </select>
+        <span class="last-update" id="lastUpdate"></span>
+      </div>
+    </div>
+
+    <div class="loading" id="loading">
+      <div class="spinner"></div>
+      <p>正在查询中...</p>
+    </div>
+
+    <div class="up-card" id="upCard">
+      <div class="up-profile">
+        <img class="avatar" id="avatar" src="" alt="头像" referrerpolicy="no-referrer">
+        <div class="up-info">
+          <h2>
+            <span id="username"></span>
+            <span class="level-badge" id="levelBadge"></span>
+          </h2>
+          <div class="uid" id="uidDisplay"></div>
+          <div class="sign" id="sign"></div>
+        </div>
+        <a class="visit-btn" id="visitBtn" href="#" target="_blank" rel="noopener noreferrer">访问主页</a>
+      </div>
+
+      <div class="stats-grid">
+        <div class="stat-item fans">
+          <div class="number" id="followerCount">-</div>
+          <div class="label">粉丝数</div>
+        </div>
+        <div class="stat-item">
+          <div class="number" id="followingCount">-</div>
+          <div class="label">关注数</div>
+        </div>
+        <div class="stat-item">
+          <div class="number" id="videoCount">-</div>
+          <div class="label">视频数</div>
+        </div>
+        <div class="stat-item">
+          <div class="number" id="likeCount">-</div>
+          <div class="label">专栏数</div>
+        </div>
+        <div class="stat-item">
+          <div class="number" id="playCount">-</div>
+          <div class="label">音频数</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="history-section" id="historySection">
+      <h3>查询历史</h3>
+      <div class="history-list" id="historyList">
+        <span class="empty-history">暂无记录</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="footer">Bilibili UP主粉丝统计工具</div>
+
+  <script>
+    let refreshTimer = null;
+    let currentUid = null;
+
+    // 从 input 中解析 UID
+    function parseUid(input) {
+      input = input.trim();
+      // 纯数字
+      if (/^\d+$/.test(input)) return input;
+      // B站链接
+      const match = input.match(/space\.bilibili\.com\/(\d+)/);
+      if (match) return match[1];
+      return null;
+    }
+
+    // 格式化大数字
+    function formatNumber(num) {
+      if (num === undefined || num === null) return '-';
+      if (num >= 100000000) return (num / 100000000).toFixed(1) + '亿';
+      if (num >= 10000) return (num / 10000).toFixed(1) + '万';
+      return num.toLocaleString('zh-CN');
+    }
+
+    function showError(msg) {
+      const el = document.getElementById('errorMsg');
+      el.textContent = msg;
+      el.classList.add('show');
+    }
+
+    function hideError() {
+      document.getElementById('errorMsg').classList.remove('show');
+    }
+
+    // 查询
+    async function search() {
+      hideError();
+      const input = document.getElementById('uidInput').value;
+      const uid = parseUid(input);
+
+      if (!uid) {
+        showError('请输入有效的 UID 或 B站主页链接');
+        return;
+      }
+
+      currentUid = uid;
+      document.getElementById('searchBtn').disabled = true;
+      document.getElementById('upCard').classList.remove('show');
+      document.getElementById('loading').classList.add('show');
+
+      try {
+        // 请求聚合 API
+        const res = await fetch(`/api/upinfo?mid=${uid}`);
+        const result = await res.json();
+
+        if (result.code !== 0) {
+          throw new Error(result.message || '查询失败，请检查 UID 是否正确');
+        }
+
+        const d = result.data;
+
+        // 填充数据
+        document.getElementById('avatar').src = '/api/image?url=' + encodeURIComponent(d.face);
+        document.getElementById('username').textContent = d.name;
+        document.getElementById('levelBadge').textContent = d.official?.desc ? '认证' : '';
+        document.getElementById('uidDisplay').textContent = 'UID: ' + uid;
+        document.getElementById('visitBtn').href = 'https://space.bilibili.com/' + uid;
+        document.getElementById('sign').textContent = d.official?.desc || '';
+        document.getElementById('followerCount').textContent = formatNumber(d.follower || d.follower_num);
+        document.getElementById('followingCount').textContent = formatNumber(d.following);
+        document.getElementById('videoCount').textContent = formatNumber(d.video_count);
+        document.getElementById('likeCount').textContent = formatNumber(d.article_count);
+        document.getElementById('playCount').textContent = formatNumber(d.audio_count);
+
+        document.getElementById('upCard').classList.add('show');
+        document.getElementById('refreshBar').classList.add('show');
+        updateLastTime();
+        saveHistory(uid, d.name, d.face);
+      } catch (err) {
+        showError(err.message);
+      } finally {
+        document.getElementById('loading').classList.remove('show');
+        document.getElementById('searchBtn').disabled = false;
+      }
+    }
+
+    function updateLastTime() {
+      const now = new Date();
+      const t = now.toLocaleTimeString('zh-CN', { hour12: false });
+      document.getElementById('lastUpdate').textContent = '上次更新: ' + t;
+    }
+
+    // 自动刷新
+    function toggleAutoRefresh() {
+      if (refreshTimer) {
+        clearInterval(refreshTimer);
+        refreshTimer = null;
+      }
+      if (document.getElementById('autoRefresh').checked && currentUid) {
+        const sec = parseInt(document.getElementById('refreshInterval').value);
+        refreshTimer = setInterval(() => {
+          if (currentUid) search();
+        }, sec * 1000);
+      }
+    }
+
+    // 查询历史
+    function getHistory() {
+      try {
+        return JSON.parse(localStorage.getItem('bili_history') || '[]');
+      } catch {
+        return [];
+      }
+    }
+
+    function saveHistory(uid, name, face) {
+      let history = getHistory();
+      history = history.filter(h => h.uid !== uid);
+      history.unshift({ uid, name, face });
+      if (history.length > 10) history = history.slice(0, 10);
+      localStorage.setItem('bili_history', JSON.stringify(history));
+      renderHistory();
+    }
+
+    function removeHistory(uid) {
+      let history = getHistory().filter(h => h.uid !== uid);
+      localStorage.setItem('bili_history', JSON.stringify(history));
+      renderHistory();
+    }
+
+    function renderHistory() {
+      const list = document.getElementById('historyList');
+      const history = getHistory();
+      if (history.length === 0) {
+        list.innerHTML = '<span class="empty-history">暂无记录</span>';
+        return;
+      }
+      list.innerHTML = history.map(h => `
+        <button class="history-tag" onclick="quickSearch('${h.uid}')">
+          ${h.name} (${h.uid})
+          <span class="remove" onclick="event.stopPropagation(); removeHistory('${h.uid}')">×</span>
+        </button>
+      `).join('');
+    }
+
+    function quickSearch(uid) {
+      document.getElementById('uidInput').value = uid;
+      search();
+    }
+
+    // 回车搜索
+    document.getElementById('uidInput').addEventListener('keydown', e => {
+      if (e.key === 'Enter') search();
+    });
+
+    // 初始化
+    renderHistory();
+  </script>
+</body>
+</html>
