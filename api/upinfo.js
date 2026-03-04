@@ -17,6 +17,40 @@ function biliGet(url) {
   });
 }
 
+// 获取用户基本信息：依次尝试多个 API，任一成功则返回
+async function fetchUserInfo(mid) {
+  // 方案一：旧版 acc/info（无需 WBI，海外可用，频率限制宽松时首选）
+  try {
+    const r = await biliGet(`https://api.bilibili.com/x/space/acc/info?mid=${mid}`);
+    if (r.code === 0) {
+      return {
+        name:     r.name,
+        face:     r.face,
+        sign:     r.sign || '',
+        level:    r.level,
+        official: r.official?.title || r.attestation?.common_info?.title || '',
+      };
+    }
+  } catch (_) {}
+
+  // 方案二：直播平台用户信息（国内可用，海外部分地区可用）
+  try {
+    const r = await biliGet(`https://api.live.bilibili.com/live_user/v1/Master/info?uid=${mid}`);
+    if (r.code === 0 && r.data?.info) {
+      const info = r.data.info;
+      return {
+        name:     info.uname,
+        face:     info.face,
+        sign:     '',
+        level:    null,
+        official: info.official_verify?.desc || '',
+      };
+    }
+  } catch (_) {}
+
+  return null; // 两个方案都失败
+}
+
 module.exports = async (req, res) => {
   res.setHeader('Access-Control-Allow-Origin', '*');
 
@@ -26,35 +60,28 @@ module.exports = async (req, res) => {
   }
 
   try {
-    const [liveUser, relation, navnum] = await Promise.allSettled([
-      biliGet(`https://api.live.bilibili.com/live_user/v1/Master/info?uid=${mid}`),
-      biliGet(`https://api.bilibili.com/x/relation/stat?vmid=${mid}`),
-      biliGet(`https://api.bilibili.com/x/space/navnum?mid=${mid}`),
+    // 并行拉取统计数据，同时获取用户信息
+    const [userInfo, relation, navnum] = await Promise.all([
+      fetchUserInfo(mid),
+      biliGet(`https://api.bilibili.com/x/relation/stat?vmid=${mid}`).catch(() => null),
+      biliGet(`https://api.bilibili.com/x/space/navnum?mid=${mid}`).catch(() => null),
     ]);
 
-    const result = { code: 0, data: {} };
-
-    if (liveUser.status === 'fulfilled' && liveUser.value.code === 0) {
-      const info = liveUser.value.data.info || {};
-      result.data.name = info.uname || '';
-      result.data.face = info.face || '';
-      result.data.gender = info.gender;
-      result.data.official = info.official_verify || {};
-      result.data.follower_num = liveUser.value.data.follower_num || 0;
-    } else {
+    if (!userInfo) {
       return res.status(200).json({ code: -1, message: '用户信息获取失败，请检查 UID 是否正确' });
     }
 
-    if (relation.status === 'fulfilled' && relation.value.code === 0) {
-      result.data.follower = relation.value.data.follower || 0;
-      result.data.following = relation.value.data.following || 0;
+    const result = { code: 0, data: { ...userInfo } };
+
+    if (relation?.code === 0) {
+      result.data.follower  = relation.data.follower  || 0;
+      result.data.following = relation.data.following || 0;
     }
 
-    if (navnum.status === 'fulfilled' && navnum.value.code === 0) {
-      const nav = navnum.value.data;
-      result.data.video_count = nav.video || 0;
-      result.data.article_count = nav.article || 0;
-      result.data.audio_count = nav.audio || 0;
+    if (navnum?.code === 0) {
+      result.data.video_count   = navnum.data.video   || 0;
+      result.data.article_count = navnum.data.article || 0;
+      result.data.audio_count   = navnum.data.audio   || 0;
     }
 
     res.status(200).json(result);

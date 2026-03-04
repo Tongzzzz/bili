@@ -566,11 +566,11 @@
         // 填充数据
         document.getElementById('avatar').src = '/api/image?url=' + encodeURIComponent(d.face);
         document.getElementById('username').textContent = d.name;
-        document.getElementById('levelBadge').textContent = d.official?.desc ? '认证' : '';
+        document.getElementById('levelBadge').textContent = d.level ? 'Lv' + d.level : (d.official ? '认证' : '');
         document.getElementById('uidDisplay').textContent = 'UID: ' + uid;
         document.getElementById('visitBtn').href = 'https://space.bilibili.com/' + uid;
-        document.getElementById('sign').textContent = d.official?.desc || '';
-        document.getElementById('followerCount').textContent = formatNumber(d.follower || d.follower_num);
+        document.getElementById('sign').textContent = d.sign || d.official || '';
+        document.getElementById('followerCount').textContent = formatNumber(d.follower);
         document.getElementById('followingCount').textContent = formatNumber(d.following);
         document.getElementById('videoCount').textContent = formatNumber(d.video_count);
         document.getElementById('likeCount').textContent = formatNumber(d.article_count);
